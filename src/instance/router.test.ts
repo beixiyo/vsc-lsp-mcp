@@ -33,8 +33,19 @@ describe('instance router', () => {
   })
 
   it('routes single-slash file URIs by path', () => {
-    const instances = [fixture('other', '/other'), fixture('unix', '/code/app')]
-    expect(resolveInstance(instances, undefined, 'file:/code/app/main.ts').instanceId).toBe('unix')
+    const isWindows = process.platform === 'win32'
+    const workspaceRoot = isWindows ? 'C:/code/app' : '/code/app'
+    const otherRoot = isWindows ? 'D:/other' : '/other'
+    const uri = isWindows
+      ? 'file:/C:/code/app/main.ts'
+      : 'file:/code/app/main.ts'
+
+    const instances = [
+      fixture('other', otherRoot),
+      fixture('target', workspaceRoot),
+    ]
+
+    expect(resolveInstance(instances, undefined, uri).instanceId).toBe('target')
   })
 
   it('distinguishes missing IDs, unmatched paths, and an empty registry', () => {
