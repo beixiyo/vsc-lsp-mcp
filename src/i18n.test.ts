@@ -84,6 +84,7 @@ describe('translation bundle consistency', () => {
   const sources = sourceFiles
     .map(file => readFileSync(`${root}${file}`, 'utf8'))
     .join('\n')
+    .replace(/\r\n/g, '\n')
 
   it('every bundle key matches a source string exactly', () => {
     // 英文原文即翻译 key：源码文案一旦改动，这里会立刻失败并指出脱钩的 key

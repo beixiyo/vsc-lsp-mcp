@@ -7,7 +7,10 @@ export function translateMcp(
   key: string,
   args?: Record<string, string | number>,
 ): string {
-  const template = locale === 'zh-cn' ? (mcpBundleZhCn[key] || key) : key
+  // 源码模板字符串在 Windows 上包含 CRLF，而 bundle key 来自 JSON（仅 LF）
+  // 归一化后再查表，确保跨平台翻译正确
+  const normalizedKey = key.replace(/\r\n/g, '\n')
+  const template = locale === 'zh-cn' ? (mcpBundleZhCn[normalizedKey] || key) : key
   if (!args)
     return template
 
