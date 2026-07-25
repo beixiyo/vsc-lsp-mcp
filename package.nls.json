@@ -9,6 +9,7 @@
   "lsp-mcp.configuration.cors.exposeHeaders.description": "Headers that browsers are allowed to access. Provide a comma-separated list of headers (e.g., 'Mcp-Session-Id,Content-Type').",
   "lsp-mcp.configuration.maxResults.description": "Maximum number of items returned for list-type results such as workspace_symbols. Prevents excessive token usage.",
   "lsp-mcp.configuration.outputFormat.description": "Output format for LSP operation results. 'json' for machine-readable JSON, 'markdown' for LLM-friendly Markdown.",
+  "lsp-mcp.configuration.hover.excludePatterns.description": "Regular expressions used to exclude complete hover results from both JSON and Markdown output. Invalid patterns are ignored.",
   "lsp-mcp.configuration.dependencyMarkers.description": "Path markers used to classify third-party dependencies for reference filtering and call hierarchy ordering.",
   "lsp-mcp.configuration.mcpLocale.description": "Language for MCP tool descriptions and responses. 'none' follows VS Code display language."
 }

@@ -1,5 +1,14 @@
 ## Unreleased
 
+## [0.3.1] - 2026-07-25
+
+### Added
+- 新增 `lsp-mcp.hover.excludePatterns` 配置，在 JSON 或 Markdown 格式化前按正则排除完整的聚合 Hover 项
+- 默认过滤 Code Translate 与 Comment Translate 注入的 Hover 内容，用户可覆盖规则以适配其他 Hover Provider
+
+### Fixed
+- 避免第三方翻译扩展注册的 Hover 内容与语言服务器签名、文档一起返回给 MCP 客户端
+
 ## [0.3.0] - 2026-07-11
 
 ### Breaking

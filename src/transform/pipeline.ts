@@ -21,6 +21,11 @@ import {
 import { JsonFormatter } from './jsonFormatter'
 import { MarkdownFormatter } from './markdownFormatter'
 
+const DEFAULT_HOVER_EXCLUDE_PATTERNS = [
+  '^翻译 `',
+  String.raw`\[Comment Translate\]`,
+]
+
 /**
  * TransformService is the pipeline entry-point for all formatting operations.
  *
@@ -49,6 +54,7 @@ export class TransformService {
     return {
       maxResults: config.get<number>('maxResults', 200),
       outputFormat: config.get<string>('outputFormat', 'json'),
+      hoverExcludePatterns: config.get<string[]>('hover.excludePatterns', DEFAULT_HOVER_EXCLUDE_PATTERNS),
     }
   }
 
@@ -62,9 +68,12 @@ export class TransformService {
   }
 
   formatHover(hovers: vscode.Hover[]): string {
+    const excludePatterns = compilePatterns(this._getConfig().hoverExcludePatterns)
     const contents = hovers.map(h =>
       h.contents.map(extractContentText).filter(Boolean).join('\n\n').trim(),
-    ).filter(Boolean)
+    ).filter(content =>
+      content && !excludePatterns.some(pattern => pattern.test(content)),
+    )
     return this._formatLimited(contents, items => this._getFormatter().formatHover(items))
   }
 
@@ -224,6 +233,17 @@ export class TransformService {
       ? this._getFormatter().formatTruncation(result, limited.length, items.length)
       : result
   }
+}
+
+function compilePatterns(patterns: string[]): RegExp[] {
+  return patterns.flatMap((pattern) => {
+    try {
+      return [new RegExp(pattern)]
+    }
+    catch {
+      return []
+    }
+  })
 }
 
 function countSymbolNodes(symbols: Record<string, any>[]): number {

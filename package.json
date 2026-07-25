@@ -1,7 +1,7 @@
 {
   "name": "lsp-mcp",
   "displayName": "LSP MCP",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "LSP MCP Server for VS Code",
   "publisher": "CJL",
   "author": "CJL <2662442385@qq.com>",
@@ -88,6 +88,17 @@
             "markdown"
           ],
           "description": "%lsp-mcp.configuration.outputFormat.description%"
+        },
+        "lsp-mcp.hover.excludePatterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "^翻译 `",
+            "\\[Comment Translate\\]"
+          ],
+          "description": "%lsp-mcp.configuration.hover.excludePatterns.description%"
         },
         "lsp-mcp.dependencyMarkers": {
           "type": "array",

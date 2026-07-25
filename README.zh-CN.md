@@ -150,9 +150,21 @@ VSCode LSP MCP 是一个 Visual Studio Code 扩展。**扩展 ID**：`cjl.lsp-mc
 | `lsp-mcp.cors.exposeHeaders`      | 允许浏览器访问的响应头。提供逗号分隔的头列表（例如 `Mcp-Session-Id`）        | `string`  | `Mcp-Session-Id` |
 | `lsp-mcp.maxResults`           | `workspace_symbols` 等列表类结果的最大条目数，防止 token 溢出 | `number` | `200` |
 | `lsp-mcp.outputFormat`         | LSP 操作结果的输出格式。`json` 为机器可读 JSON，`markdown` 为 LLM 友好的 Markdown                  | `string`  | `json` |
+| `lsp-mcp.hover.excludePatterns` | 用于排除完整聚合 Hover 项的正则表达式，同时作用于 JSON 和 Markdown 输出 | `string[]` | `["^翻译 \u0060", "\\[Comment Translate\\]"]` |
 | `lsp-mcp.dependencyMarkers` | 用于排序和 `includeExternal=false` 的依赖路径识别子串 | `string[]` | 各语言默认值 |
 
 <!-- configs -->
+
+Hover 排除规则会在格式化输出前匹配每个完整的聚合 Hover 项。例如：
+
+```json
+{
+  "lsp-mcp.hover.excludePatterns": [
+    "^翻译 `",
+    "\\[Comment Translate\\]"
+  ]
+}
+```
 
 ## 🔗 与 AI 工具集成
 

@@ -151,9 +151,21 @@ For example, the built-in TypeScript provider updates relative imports and barre
 | `lsp-mcp.cors.exposeHeaders`   | Headers that browsers are allowed to access. Provide a comma-separated list of headers (e.g., `Mcp-Session-Id`).                      | `string`  | `Mcp-Session-Id` |
 | `lsp-mcp.maxResults`           | Maximum number of items returned for list-type results such as `workspace_symbols`. Prevents excessive token usage. | `number` | `200` |
 | `lsp-mcp.outputFormat`         | Output format for LSP operation results. `json` for machine-readable JSON, `markdown` for LLM-friendly Markdown.                     | `string`  | `json` |
+| `lsp-mcp.hover.excludePatterns` | Regular expressions that exclude an entire aggregated hover item when its content matches. Applies to JSON and Markdown output. | `string[]` | `["^翻译 \u0060", "\\[Comment Translate\\]"]` |
 | `lsp-mcp.dependencyMarkers`    | Path substrings used to classify dependency results for sorting and `includeExternal=false`. | `string[]` | language-specific defaults |
  
 <!-- configs -->
+
+Hover exclusion patterns are applied to each complete aggregated hover item before output formatting. For example:
+
+```json
+{
+  "lsp-mcp.hover.excludePatterns": [
+    "^翻译 `",
+    "\\[Comment Translate\\]"
+  ]
+}
+```
 
 ## 🔗 Integration with AI Tools
 
