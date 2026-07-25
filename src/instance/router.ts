@@ -78,23 +78,10 @@ function resolveUnique(instances: InstanceRecord[]): InstanceRecord {
   )
 }
 
-function fileUriToPath(uri: string): string {
-  try {
-    return fileURLToPath(uri)
-  } catch {
-    // fileURLToPath 在 Windows 上无法处理 Unix 风格 file: URI，例如 file:/code/app/main.ts
-    // 手动提取路径：file:/path → /path，file:///path → /path，file://host/path → /path
-    const path = uri.slice('file:'.length).replace(/^\/+/, '/')
-    if (!path)
-      throw new Error('Empty path in file URI')
-    return path
-  }
-}
-
 function inputPath(uri: string): string | undefined {
   try {
     if (isFileUri(uri))
-      return normalizeRoutingPath(fileUriToPath(uri))
+      return normalizeRoutingPath(fileURLToPath(uri))
     if (hasUriScheme(uri))
       return undefined
     return normalizeRoutingPath(uri)
