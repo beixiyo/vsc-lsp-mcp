@@ -1,5 +1,6 @@
 import type { ExtensionContext } from 'vscode'
 import { spawn } from 'node:child_process'
+import { setTimeout as delay } from 'node:timers/promises'
 import { getRegistryRoot } from '../instance/registry'
 import { BROKER_PROTOCOL_VERSION, readBrokerState } from './state'
 
@@ -13,24 +14,30 @@ export async function ensureBroker(
   context: ExtensionContext,
   options: BrokerLaunchOptions,
 ): Promise<number> {
+  const { signal } = options
+  signal?.throwIfAborted()
   const registryRoot = getRegistryRoot()
   const activePort = await activeBrokerPort(registryRoot)
+  signal?.throwIfAborted()
   if (activePort != null)
     return activePort
 
   const brokerPath = context.asAbsolutePath('dist/broker.js')
   for (let attempt = 0; attempt < 2; attempt++) {
     const activePort = await activeBrokerPort(registryRoot)
+    signal?.throwIfAborted()
     if (activePort != null)
       return activePort
 
     spawnBroker(brokerPath, registryRoot, options)
     const deadline = Date.now() + BROKER_START_TIMEOUT_MS
     while (Date.now() < deadline) {
+      signal?.throwIfAborted()
       const port = await activeBrokerPort(registryRoot)
+      signal?.throwIfAborted()
       if (port != null)
         return port
-      await new Promise(resolve => setTimeout(resolve, 50))
+      await delay(50, undefined, { signal })
     }
   }
 
@@ -64,6 +71,11 @@ export interface BrokerLaunchOptions {
   corsCredentials: boolean
   corsExposeHeaders: string
   locale: string
+  /**
+   * 取消启动等待，防止窗口停止后继续尝试拉起 Broker；不终止已启动的共享进程
+   * @default undefined
+   */
+  signal?: AbortSignal
 }
 
 async function activeBrokerPort(registryRoot: string): Promise<number | undefined> {

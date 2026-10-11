@@ -2,11 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { chmod, lstat, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
-import {
-  PRIVATE_DIRECTORY_MODE,
-  PRIVATE_FILE_MODE,
-  SHARED_ACCESS_MODE_MASK,
-} from '../filePermissions'
+import { PRIVATE_DIRECTORY_MODE, PRIVATE_FILE_MODE, SHARED_ACCESS_MODE_MASK } from '../filePermissions'
 
 const INSTANCE_TTL_MS = 15_000
 
@@ -29,10 +25,12 @@ export async function createRegistry(registryRoot = getRegistryRoot()): Promise<
 /** 根据工作区根目录生成稳定项目 ID 和本次窗口唯一的实例 ID */
 export function createInstanceIdentity(roots: string[]): Pick<InstanceRecord, 'instanceId' | 'projectId'> {
   const normalizedRoots = roots.map(normalizeRoutingPath).sort()
-  const projectId = `${basename(normalizedRoots[0] || 'workspace')}-${createHash('sha256')
-    .update(normalizedRoots.join('\0'))
-    .digest('hex')
-    .slice(0, 8)}`
+  const projectId = `${basename(normalizedRoots[0] || 'workspace')}-${
+    createHash('sha256')
+      .update(normalizedRoots.join('\0'))
+      .digest('hex')
+      .slice(0, 8)
+  }`
 
   return {
     projectId,
@@ -48,8 +46,14 @@ export async function writeInstance(
   await createRegistry(registryRoot)
   const path = instancePath(record.instanceId, registryRoot)
   const temporaryPath = `${path}.${process.pid}.${randomUUID()}.tmp`
-  await writeFile(temporaryPath, JSON.stringify(record), { mode: PRIVATE_FILE_MODE })
-  await rename(temporaryPath, path)
+  try {
+    await writeFile(temporaryPath, JSON.stringify(record), { mode: PRIVATE_FILE_MODE })
+    await rename(temporaryPath, path)
+  }
+  finally {
+    // 尽力清理临时文件，清理失败不得覆盖原始写入错误
+    await rm(temporaryPath, { force: true }).catch(() => {})
+  }
 }
 
 /** 删除指定 VS Code 窗口的实例记录 */
@@ -60,7 +64,7 @@ export async function removeInstance(
   await rm(instancePath(instanceId, registryRoot), { force: true })
 }
 
-/** 读取仍在 TTL 内的实例，并清理过期或损坏的记录 */
+/** 读取仍在 TTL 内的实例，清理过期记录；读取或解析失败时跳过本次扫描 */
 export async function listInstances(
   registryRoot = getRegistryRoot(),
   now = Date.now(),
@@ -74,17 +78,21 @@ export async function listInstances(
       continue
 
     const path = join(getInstancesDir(registryRoot), name)
+    let record: InstanceRecord
     try {
-      const record = JSON.parse(await readFile(path, 'utf8')) as InstanceRecord
-      if (!isInstanceRecord(record) || now - record.updatedAt > INSTANCE_TTL_MS) {
-        await rm(path, { force: true })
-        continue
-      }
-      records.push(record)
+      record = JSON.parse(await readFile(path, 'utf8')) as InstanceRecord
     }
     catch {
-      await rm(path, { force: true })
+      // Windows 文件替换或短暂的读取失败不代表实例已失效
+      continue
     }
+    if (!isInstanceRecord(record))
+      continue
+    if (now - record.updatedAt > INSTANCE_TTL_MS) {
+      await rm(path, { force: true })
+      continue
+    }
+    records.push(record)
   }
 
   return records.sort((a, b) => b.updatedAt - a.updatedAt)

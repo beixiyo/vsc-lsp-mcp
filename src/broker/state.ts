@@ -31,8 +31,14 @@ export async function writeBrokerState(
   await createRegistry(registryRoot)
   const path = brokerStatePath(registryRoot)
   const temporaryPath = `${path}.${process.pid}.${randomUUID()}.tmp`
-  await writeFile(temporaryPath, JSON.stringify(state), { mode: PRIVATE_FILE_MODE })
-  await rename(temporaryPath, path)
+  try {
+    await writeFile(temporaryPath, JSON.stringify(state), { mode: PRIVATE_FILE_MODE })
+    await rename(temporaryPath, path)
+  }
+  finally {
+    // 尽力清理临时文件，清理失败不得覆盖原始写入错误
+    await rm(temporaryPath, { force: true }).catch(() => {})
+  }
 }
 
 /** 仅在状态仍属于预期进程时删除 Broker 状态 */
