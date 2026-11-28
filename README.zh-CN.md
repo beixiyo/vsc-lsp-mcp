@@ -1,7 +1,7 @@
 # VSCode LSP MCP
 
 <p align="center">
-  <img src="res/icon.webp" width="128" height="128" alt="LSP MCP Icon">
+  <img src="res/icon.png" width="128" height="128" alt="LSP MCP Icon">
 </p>
 
 <p align="center">
