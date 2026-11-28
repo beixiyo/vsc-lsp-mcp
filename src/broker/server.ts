@@ -1,8 +1,7 @@
 import type { Server as HttpServer } from 'node:http'
-import { randomUUID } from 'node:crypto'
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
-import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js'
+import { localhostHostValidation } from '@modelcontextprotocol/express'
+import { toNodeHandler } from '@modelcontextprotocol/node'
+import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import express from 'express'
 import pkg from '../../package.json'
 import { listInstances } from '../instance/registry'
@@ -19,7 +18,13 @@ const STATE_HEARTBEAT_MS = 5_000
  */
 export async function startBroker(options: BrokerOptions): Promise<BrokerHandle> {
   const app = express()
-  const transports = new Map<string, StreamableHTTPServerTransport>()
+  const mcpHandler = createMcpHandler(async () => {
+    const mcpServer = new McpServer({ name: 'vsc-lsp-mcp', version: pkg.version })
+    const locale = (await listInstances())[0]?.locale || options.locale
+    addBrokerTools(mcpServer, locale)
+    return mcpServer
+  })
+  const nodeMcpHandler = toNodeHandler(mcpHandler)
 
   if (options.corsEnabled) {
     const origins = options.corsOrigins === '*'
@@ -38,42 +43,10 @@ export async function startBroker(options: BrokerOptions): Promise<BrokerHandle>
   })
 
   const handleMcp = async (req: express.Request, res: express.Response) => {
-    const sessionId = req.headers['mcp-session-id'] as string | undefined
-    let transport = sessionId ? transports.get(sessionId) : undefined
-
-    if (!transport && !sessionId && isInitializeRequest(req.body)) {
-      transport = new StreamableHTTPServerTransport({
-        sessionIdGenerator: () => randomUUID(),
-        onsessioninitialized: (initializedId) => {
-          transports.set(initializedId, transport!)
-        },
-        allowedHosts: [`127.0.0.1:${port}`, `localhost:${port}`],
-        enableDnsRebindingProtection: true,
-      })
-
-      transport.onclose = () => {
-        if (transport?.sessionId)
-          transports.delete(transport.sessionId)
-      }
-
-      const mcpServer = new McpServer({ name: 'vsc-lsp-mcp', version: pkg.version })
-      const locale = (await listInstances())[0]?.locale || options.locale
-      addBrokerTools(mcpServer, locale)
-      await mcpServer.connect(transport)
-    }
-
-    if (!transport) {
-      res.status(400).json({
-        jsonrpc: '2.0',
-        error: { code: -32000, message: 'Bad Request: invalid or missing MCP session ID' },
-        id: null,
-      })
-      return
-    }
-
-    await transport.handleRequest(req, res, req.body)
+    await nodeMcpHandler(req, res, req.method === 'POST' ? req.body : undefined)
   }
 
+  app.use('/mcp', localhostHostValidation())
   app.post('/mcp', handleMcp)
   app.get('/mcp', handleMcp)
   app.delete('/mcp', handleMcp)
@@ -129,9 +102,7 @@ export async function startBroker(options: BrokerOptions): Promise<BrokerHandle>
     disposed = true
     clearInterval(heartbeat)
     await heartbeatRun
-    for (const transport of transports.values())
-      await transport.close().catch(() => {})
-    transports.clear()
+    await mcpHandler.close().catch(() => {})
     await closeServer(server)
     await removeBrokerState()
   }

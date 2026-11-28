@@ -5,8 +5,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Client } from '@modelcontextprotocol/sdk/client/index.js'
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import { afterEach, describe, expect, it } from 'vitest'
 import { writeInstance } from '../instance/registry'
 import { startBroker } from './server'
@@ -101,6 +100,43 @@ describe('multi-instance broker', () => {
       },
     })
     expect(JSON.parse(textContent(ambiguous.content)).error.code).toBe('ambiguous_instance')
+  })
+
+  it('同时支持 MCP 2026-07-28 无状态发现与 2025 旧版 initialize 握手', async () => {
+    const registry = await mkdtemp(join(tmpdir(), 'vsc-lsp-mcp-protocol-'))
+    process.env.VSC_LSP_MCP_REGISTRY = registry
+    disposers.push(() => rm(registry, { force: true, recursive: true }))
+
+    const broker = await startBroker({
+      port: 0,
+      corsEnabled: false,
+      corsOrigins: '*',
+      corsCredentials: false,
+      corsExposeHeaders: 'Mcp-Session-Id',
+      locale: 'en',
+    })
+    disposers.push(broker.dispose)
+    const endpoint = new URL(`http://127.0.0.1:${broker.port}/mcp`)
+
+    const modernClient = new Client(
+      { name: 'modern-test', version: '1.0.0' },
+      { versionNegotiation: { mode: { pin: '2026-07-28' } } },
+    )
+    await modernClient.connect(new StreamableHTTPClientTransport(endpoint))
+    disposers.push(() => modernClient.close())
+
+    const modernHealth = await modernClient.callTool({ name: 'health', arguments: {} })
+    expect(JSON.parse(textContent(modernHealth.content))).toEqual({ status: 'ok' })
+
+    const legacyClient = new Client(
+      { name: 'legacy-test', version: '1.0.0' },
+      { versionNegotiation: { mode: 'legacy' } },
+    )
+    await legacyClient.connect(new StreamableHTTPClientTransport(endpoint))
+    disposers.push(() => legacyClient.close())
+
+    const legacyHealth = await legacyClient.callTool({ name: 'health', arguments: {} })
+    expect(JSON.parse(textContent(legacyHealth.content))).toEqual({ status: 'ok' })
   })
 })
 

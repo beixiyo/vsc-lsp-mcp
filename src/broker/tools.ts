@@ -1,4 +1,4 @@
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { McpServer } from '@modelcontextprotocol/server'
 import type { ExecuteLspInput, RenameResourceInput } from '../protocol'
 import { z } from 'zod'
 import { listInstances, publicInstance } from '../instance/registry'
@@ -59,7 +59,7 @@ export function addBrokerTools(server: McpServer, locale: string): void {
         lspSafetyDescription,
         'Pass instanceId when multiple VS Code instances cover the same project.',
       ].map(tMcp).join('\n\n'),
-      inputSchema: {
+      inputSchema: z.object({
         operation: z.enum(lspOperations).describe(tMcp('Operation selected by intent. See the tool description for position and safety requirements.')),
         uri: z.string().min(1).describe(`${tMcp(nativePathDescription)}\n${tMcp(specialUriDescription)}`),
         line: z.number().int().min(1).optional().describe(tMcp('1-based line. Required only for position-based operations. Reuse a returned range start or namePosition; do not guess.')),
@@ -80,7 +80,7 @@ export function addBrokerTools(server: McpServer, locale: string): void {
         endLine: z.number().int().min(1).optional().describe(tMcp('Optional 1-based inclusive end line for inlay_hints. Defaults to the last line.')),
         callId: z.string().min(1).optional().describe(tMcp('Call hierarchy node ID returned by prepare_call_hierarchy or a previous calls result. Reuse the same instanceId for recursive calls.')),
         instanceId: z.string().optional().describe(tMcp('Exact instance ID returned by list_instances. Optional when the path matches one instance.')),
-      },
+      }),
     },
     async ({ instanceId, ...input }) => {
       const result = await forward(
@@ -98,12 +98,12 @@ export function addBrokerTools(server: McpServer, locale: string): void {
     {
       title: tMcp('Rename Workspace Resource'),
       description: `${tMcp('Rename a file or directory inside the selected VS Code workspace. Both paths must remain inside its workspace roots. Language extensions may update affected references.')} ${tMcp(immediateWriteWarning)}`,
-      inputSchema: {
+      inputSchema: z.object({
         oldUri: z.string().min(1).describe(tMcp(nativePathDescription)),
         newUri: z.string().min(1).describe(tMcp(nativePathDescription)),
         overwrite: z.boolean().optional().default(false).describe(tMcp('Whether an existing destination may be replaced. Defaults to false.')),
         instanceId: z.string().optional().describe(tMcp('Exact instance ID returned by list_instances. Optional when the path matches one instance.')),
-      },
+      }),
     },
     async ({ instanceId, ...input }) => {
       const result = await forward(

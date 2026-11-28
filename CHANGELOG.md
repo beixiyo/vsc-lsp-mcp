@@ -1,6 +1,12 @@
 ## Unreleased
 
-## [0.3.2] - 2026-10-11
+## 0.3.3 - 2026-11-28
+
+### Changed
+- 升级 MCP TypeScript SDK 至 v2
+- 本地 DNS rebinding 防护改用 `@modelcontextprotocol/express` 的 `localhostHostValidation()`
+
+## 0.3.2 - 2026-10-11
 
 ### Fixed
 - 修复扩展宿主长时间卡顿后共享 Broker 退出且无法自动恢复的问题，宿主恢复后自动重新拉起 Broker，无需重新加载窗口（#12）
@@ -10,7 +16,7 @@
 ### Changed
 - Broker 恢复检查正常每 5 秒执行一次，失败时指数退避至最长 60 秒间隔；窗口停止时取消检查与启动重试，不终止其他窗口使用的共享 Broker
 
-## [0.3.1] - 2026-07-25
+## 0.3.1 - 2026-07-25
 
 ### Added
 - 新增 `lsp-mcp.hover.excludePatterns` 配置，在 JSON 或 Markdown 格式化前按正则排除完整的聚合 Hover 项
@@ -19,7 +25,7 @@
 ### Fixed
 - 避免第三方翻译扩展注册的 Hover 内容与语言服务器签名、文档一起返回给 MCP 客户端
 
-## [0.3.0] - 2026-07-11
+## 0.3.0 - 2026-07-11
 
 ### Breaking
 - JSON 列表结果统一使用 `{ items, truncated? }` 顶层结构，不再返回裸数组或裸分组对象
@@ -73,7 +79,7 @@
 - 移除不再适用于固定 Broker 地址的 `lsp-mcp.maxRetries` 配置
 - 移除 completion 实现、转换器、协议字段与相关文档
 
-## [0.2.2] - 2026-07-02
+## 0.2.2 - 2026-07-02
 
 ### Added
 - 新增 `lsp-mcp.mcpLocale` 配置项，控制 MCP 工具描述与响应文案的语言（#8）
@@ -87,7 +93,7 @@
 - i18n 模块清理：移除未使用的 `t()` 包装，MCP 文案统一走 `tMcp()`，VS Code 通知文案继续使用 `vscode.l10n.t`
 - `mcpLocale` 配置监听器纳入 `context.subscriptions` 统一销毁，并在 MCP 启动前完成 locale 初始化
 
-## [0.2.1] - 2026-06-27
+## 0.2.1 - 2026-06-27
 
 ### Fixed
 - 修复 VS Code Marketplace 不解析顶层 `displayName` / `description` nls 占位符导致展示 `%lsp-mcp.displayName%` 的问题
@@ -96,7 +102,7 @@
 - 新增 `release:*` 发布脚本，统一先生成 `lsp-mcp.vsix`，再发布到 VS Code Marketplace 和 Open VSX
 - 新增 `PUBLISHING.md`，记录 token 配置、发布前检查和双市场发布流程
 
-## [0.2.0] - 2026-06-27
+## 0.2.0 - 2026-06-27
 
 ### Added
 - 集成 VS Code Chat / Copilot MCP server definition provider
@@ -112,7 +118,7 @@
 - 最低 VS Code 版本提升到 `^1.101.0`，用于支持 MCP server definition provider API
 - README 的 MCP server 名称统一为 `lsp-mcp`
 
-## [0.1.0] - 2026-05-15
+## 0.1.0 - 2026-05-15
 
 ### Breaking Changes
 - **Position 参数重构**：`position: "8:16"` (0-based string) → `line: 9, character: 17` (1-based integer)
@@ -132,14 +138,14 @@
 - `pnpm-workspace.yaml` 移除 `allowBuilds` placeholder 残留
 - `src/lsp/tools.ts` 移除多余分号
 
-## [0.0.6] - 2026-03-07
+## 0.0.6 - 2026-03-07
 
 ### Added
 - 新增 `get_class_file_contents` MCP 工具
   - 通过 jdt:// URI 获取 jdtls 反编译的 Java 类源码
   - 典型用法：`get_definition` 返回依赖库中的 jdt:// URI 时，可调用本工具获取该类的反编译源码，便于 AI 阅读依赖实现
 
-## [0.0.5] - 2025-10-04
+## 0.0.5 - 2025-10-04
 
 ### Added
 - 添加 `Access-Control-Expose-Headers` 配置支持
@@ -147,18 +153,18 @@
   - 支持逗号分隔的多个响应头配置
   - 允许浏览器访问指定的响应头，便于客户端获取会话信息
 
-## [0.0.4] - 2025-10-03
+## 0.0.4 - 2025-10-03
 
 ### Added
 - 添加跨域配置，方便 Web 测试
 
-## [0.0.3] - 2025-08-19
+## 0.0.3 - 2025-08-19
 
 ### Added
 - 当多个 VSCode 窗口同时运行时，简化端口冲突提示
   - 只在第一次端口冲突时显示警告消息，避免产生过多提示
 
-## [0.0.2] - 2025-07-11
+## 0.0.2 - 2025-07-11
 
 ### Added
 - 完成 LSP MCP 的开发，并发布到 VSCode、OpenVSX 扩展市场
